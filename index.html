@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus Sanctuary | Digital Zen</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --deep-void: #050505;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+        
+        body {
+            background-color: var(--deep-void);
+            color: #e0e0e0;
+            font-family: 'Space Mono', monospace;
+            overflow-x: hidden;
+            transition: background-color 1s ease;
+        }
+
+        /* Breathing Animation */
+        .breathing-circle {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: 2px solid var(--glass);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1);
+            position: relative;
+            transition: all 4s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .breathing-circle.inhale {
+            transform: scale(1.5);
+            box-shadow: 0 0 50px rgba(0, 243, 255, 0.3);
+            border-color: var(--neon-blue);
+        }
+
+        .breathing-circle.exhale {
+            transform: scale(1);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1);
+            border-color: #333;
+        }
+
+        .breathing-text {
+            position: absolute;
+            font-size: 0.8rem;
+            letter-spacing: 0.2em;
+            opacity: 0.7;
+            text-align: center;
+            width: 100%;
+        }
+
+        /* Glassmorphism */
+        .glass-panel {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--neon-blue); 
+        }
+
+        /* CRT Effect overlay */
+        .scanline {
+            width: 100%;
+            height: 100px;
+            z-index: 10;
+            background: linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(0,0,0,0) 100%);
+            opacity: 0.1;
+            background-size: 100% 4px;
+            position: absolute;
+            pointer-events: none;
+            animation: scanline 10s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% { top: -100px; }
+            100% { top: 100%; }
+        }
+
+        /* Audio Visualizer Bars (Fake) */
+        .visualizer {
+            display: flex;
+            gap: 4px;
+            height: 20px;
+            align-items: flex-end;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        .visualizer.active {
+            opacity: 1;
+        }
+        .bar {
+            width: 4px;
+            background: var(--neon-blue);
+            animation: bounce 1s infinite ease-in-out;
+        }
+        .bar:nth-child(odd) { animation-duration: 0.8s; }
+        .bar:nth-child(2n) { animation-duration: 1.1s; }
+        .bar:nth-child(3n) { animation-duration: 1.3s; }
+
+        @keyframes bounce {
+            0%, 100% { height: 5px; opacity: 0.3; }
+            50% { height: 20px; opacity: 1; }
+        }
+        
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center relative">
+
+    <div class="scanline"></div>
+
+    <!-- Header -->
+    <header class="absolute top-0 left-0 w-full p-6 flex justify-between items-center z-20">
+        <div class="text-xs tracking-[0.3em] text-gray-500">FOCUS_PROTOCOL_V1.1</div>
+        
+        <!-- Audio Controls -->
+        <div class="flex items-center gap-4">
+            <select id="audioSelect" class="bg-black/50 border border-gray-700 text-xs text-gray-400 px-2 py-1 rounded focus:outline-none focus:border-[#00f3ff]">
+                <option value="lofi">LOFI BEATS</option>
+                <option value="brown">BROWN NOISE</option>
+                <option value="none">SILENCE</option>
+            </select>
+            <div class="visualizer" id="visualizer">
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Interface -->
+    <main class="w-full max-w-4xl p-4 flex flex-col md:flex-row gap-8 z-10">
+        
+        <!-- Left Panel: The Ritual -->
+        <section class="glass-panel flex-1 p-8 flex flex-col items-center justify-center min-h-[400px] relative overflow-hidden">
+            <div id="timerDisplay" class="absolute top-6 right-6 text-4xl font-bold text-gray-700 transition-colors duration-500">25:00</div>
+            
+            <div class="breathing-circle" id="breathingCircle">
+                <div class="breathing-text" id="breathText">READY</div>
+            </div>
+
+            <div class="mt-12 flex gap-4 z-20">
+                <button onclick="startSession()" id="startBtn" class="px-8 py-3 bg-white text-black font-bold text-sm tracking-widest hover:bg-[#00f3ff] hover:text-black transition-all shadow-lg hover:shadow-[0_0_20px_rgba(0,243,255,0.5)]">
+                    INITIATE
+                </button>
+                <button onclick="resetSession()" class="px-8 py-3 border border-gray-700 text-gray-400 font-bold text-sm tracking-widest hover:border-white hover:text-white transition-all">
+                    RESET
+                </button>
+            </div>
+
+            <div class="mt-6 text-xs text-gray-600 text-center max-w-xs">
+                Sync breath. Music starts automatically.
+            </div>
+        </section>
+
+        <!-- Right Panel: Cognitive Offload -->
+        <section class="glass-panel w-full md:w-80 p-6 flex flex-col">
+            <h2 class="text-xs tracking-widest text-gray-400 mb-4 border-b border-gray-800 pb-2">DISTRACTION_LOG</h2>
+            <p class="text-[10px] text-gray-500 mb-4">Don't switch tabs. If a thought intrudes, write it here and let it go.</p>
+            
+            <div class="flex-1 overflow-y-auto mb-4 space-y-2 min-h-[200px]" id="logContainer">
+                <!-- Logs go here -->
+            </div>
+
+            <div class="flex gap-2">
+                <input type="text" id="distractionInput" placeholder="Type thought..." 
+                    class="w-full bg-black/30 border border-gray-800 p-2 text-xs text-white focus:outline-none focus:border-[#00f3ff] rounded-sm">
+                <button onclick="addLog()" class="text-[#00f3ff] border border-gray-800 px-3 hover:bg-[#00f3ff] hover:text-black transition-colors">
+                    &crarr;
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Controls -->
+    <footer class="fixed bottom-6 flex gap-6 text-xs text-gray-600 z-20">
+        <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+            <input type="radio" name="mode" value="focus" checked onchange="setMode('focus')" class="accent-[#00f3ff]">
+            DEEP_WORK
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+            <input type="radio" name="mode" value="rest" onchange="setMode('rest')" class="accent-green-400">
+            RECHARGE
+        </label>
+    </footer>
+
+    <!-- Audio Sources -->
+    <!-- Royalty Free Lofi Track from Pixabay -->
+    <audio id="lofiPlayer" loop>
+        <source src="https://cdn.pixabay.com/audio/2022/01/18/audio_d0a13f69d2.mp3" type="audio/mpeg">
+        Your browser does not support audio.
+    </audio>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        let timerInterval;
+        let timeLeft = 25 * 60;
+        let isRunning = false;
+        let currentMode = 'focus';
+        
+        // Audio Context for Brown Noise
+        let audioContext;
+        let brownNoiseNode;
+        
+        // DOM Elements
+        const circle = document.getElementById('breathingCircle');
+        const text = document.getElementById('breathText');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const audioSelect = document.getElementById('audioSelect');
+        const lofiPlayer = document.getElementById('lofiPlayer');
+        const visualizer = document.getElementById('visualizer');
+
+        // --- TIMER LOGIC ---
+        function updateDisplay() {
+            const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const s = (timeLeft % 60).toString().padStart(2, '0');
+            timerDisplay.textContent = `${m}:${s}`;
+            document.title = `${m}:${s} | Focus`;
+        }
+
+        function startSession() {
+            if (isRunning) return;
+            
+            // Init Audio Context on first user interaction if needed
+            if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            isRunning = true;
+            document.getElementById('startBtn').classList.add('opacity-50', 'cursor-not-allowed');
+            
+            // Start Breathing Animation
+            animateBreath();
+            
+            // Start Timer
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+                if (timeLeft <= 0) {
+                    completeSession();
+                }
+            }, 1000);
+
+            // Handle Audio
+            handleAudioStart();
+            visualizer.classList.add('active');
+        }
+
+        function resetSession() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            timeLeft = currentMode === 'focus' ? 25 * 60 : 5 * 60;
+            updateDisplay();
+            
+            document.getElementById('startBtn').classList.remove('opacity-50', 'cursor-not-allowed');
+            
+            // Reset Visuals
+            circle.className = 'breathing-circle';
+            text.innerText = "READY";
+            visualizer.classList.remove('active');
+
+            // Stop All Audio
+            stopBrownNoise();
+            lofiPlayer.pause();
+            lofiPlayer.currentTime = 0;
+        }
+
+        function completeSession() {
+            resetSession();
+            const chime = new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg');
+            chime.volume = 0.2;
+            chime.play();
+            alert("SESSION COMPLETE.");
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            resetSession();
+            if (mode === 'rest') {
+                timerDisplay.classList.remove('text-gray-700');
+                timerDisplay.classList.add('text-green-500');
+                document.documentElement.style.setProperty('--neon-blue', '#4ade80');
+            } else {
+                timerDisplay.classList.add('text-gray-700');
+                timerDisplay.classList.remove('text-green-500');
+                document.documentElement.style.setProperty('--neon-blue', '#00f3ff');
+            }
+        }
+
+        // --- VISUALS ---
+        function animateBreath() {
+            if (!isRunning) return;
+            
+            // 4s Inhale, 4s Exhale
+            text.innerText = "INHALE";
+            circle.classList.add('inhale');
+            circle.classList.remove('exhale');
+
+            setTimeout(() => {
+                if (!isRunning) return;
+                text.innerText = "EXHALE";
+                circle.classList.remove('inhale');
+                circle.classList.add('exhale');
+            }, 4000);
+
+            setTimeout(animateBreath, 8000);
+        }
+
+        // --- AUDIO ENGINE ---
+        function handleAudioStart() {
+            const type = audioSelect.value;
+            
+            if (type === 'lofi') {
+                lofiPlayer.volume = 0.4; // Set friendly volume
+                lofiPlayer.play().catch(e => console.log("Audio play failed (user interaction needed):", e));
+            } else if (type === 'brown') {
+                playBrownNoise();
+            }
+        }
+
+        // Audio Selector Changed while running
+        audioSelect.addEventListener('change', () => {
+            if (!isRunning) return;
+            // Stop everything then restart based on selection
+            stopBrownNoise();
+            lofiPlayer.pause();
+            handleAudioStart();
+        });
+
+        // Brown Noise Generator
+        function playBrownNoise() {
+            if (brownNoiseNode) return; 
+            const bufferSize = 4096;
+            brownNoiseNode = audioContext.createScriptProcessor(bufferSize, 1, 1);
+            
+            brownNoiseNode.onaudioprocess = function(e) {
+                const output = e.outputBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    output[i] = (lastOut + (0.02 * white)) / 1.02;
+                    lastOut = output[i];
+                    output[i] *= 3.5; 
+                }
+            };
+            let lastOut = 0;
+            const gainNode = audioContext.createGain();
+            gainNode.gain.value = 0.05; 
+            brownNoiseNode.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+        }
+
+        function stopBrownNoise() {
+            if (brownNoiseNode) {
+                brownNoiseNode.disconnect();
+                brownNoiseNode = null;
+            }
+        }
+
+        // --- DISTRACTION LOG ---
+        const input = document.getElementById('distractionInput');
+        const logContainer = document.getElementById('logContainer');
+
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addLog();
+        });
+
+        function addLog() {
+            const val = input.value.trim();
+            if (!val) return;
+            
+            const div = document.createElement('div');
+            div.className = 'text-[10px] bg-white/5 p-2 rounded border-l-2 border-[#00f3ff] animate-pulse text-gray-300';
+            div.innerText = val;
+            
+            logContainer.prepend(div);
+            input.value = '';
+            setTimeout(() => div.classList.remove('animate-pulse'), 1000);
+        }
+    </script>
+</body>
+</html>
